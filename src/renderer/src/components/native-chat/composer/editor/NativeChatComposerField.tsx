@@ -417,7 +417,7 @@ export function NativeChatComposerField({
                 harnessSwitch={harnessSwitch}
                 focusComposer={focusComposer}
                 onExitGoalMode={goalMode?.active ? exitGoalMode : undefined}
-                launchPrompt={launch}
+                autoRouterPrompt={draft}
                 {...(agent ? { agent } : {})}
               />
             </div>

@@ -12,7 +12,7 @@ import type {
   SessionOptionDescriptor,
   SessionOptionsSurface
 } from '../../../../../../shared/native-chat/input/native-chat-session-options'
-import { NativeChatComposerPlanChip, useNativeChatPlanMode } from './NativeChatComposerPlanChip'
+import { NativeChatComposerAutoRouter } from './NativeChatComposerAutoRouter'
 import {
   NativeChatComposerToolbar,
   type NativeChatComposerControl
@@ -21,6 +21,7 @@ import { NativeChatSessionOptionPickers } from '../../session/options/controls/N
 import type { NativeChatHarnessSwitchControl } from '../../session/options/structured/use-native-chat-harness-switch'
 import { NativeChatComposerPermissionPicker } from '../../session/options/controls/NativeChatPermissionModePicker'
 import { NativeChatComposerGoalChip } from './NativeChatComposerGoalChip'
+import { NativeChatComposerPlanChip, useNativeChatPlanMode } from './NativeChatComposerPlanChip'
 import { NativeChatComposerPrimaryButton } from './NativeChatComposerPrimaryButton'
 import { NativeChatAttachButton } from './NativeChatAttachButton'
 import { NativeChatDictationButton } from './NativeChatDictationButton'
@@ -69,6 +70,8 @@ export type NativeChatComposerActionsProps = {
   focusComposer?: () => void
   /** Present while the composer is in goal mode; the chip calls it to leave. */
   onExitGoalMode?: () => void
+  /** The current draft used for the visible Auto route preview. */
+  autoRouterPrompt?: string
   /** Absent until the session has reported or the transcript can estimate. */
   contextUsage?: NativeChatContextUsageSummary | null
   /** The chat's agent, whose permission modes the picker describes. */
@@ -107,6 +110,7 @@ export const NativeChatComposerActions = memo(function NativeChatComposerActions
   sessionOptionsPickerRequest,
   harnessSwitch,
   onExitGoalMode,
+  autoRouterPrompt,
   contextUsage,
   focusComposer,
   agent,
@@ -270,6 +274,16 @@ export const NativeChatComposerActions = memo(function NativeChatComposerActions
                 }}
               />
             )
+          }
+        ]
+      : []),
+    ...(autoRouterPrompt !== undefined
+      ? [
+          {
+            id: 'auto-router',
+            priority: 4,
+            content: <NativeChatComposerAutoRouter prompt={autoRouterPrompt} />,
+            overflow: () => <NativeChatComposerAutoRouter prompt={autoRouterPrompt} />
           }
         ]
       : [])
