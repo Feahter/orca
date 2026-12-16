@@ -33,13 +33,18 @@ const bumpEffort = (effort: AutoRouterEffort): AutoRouterEffort => {
   return AUTO_ROUTER_EFFORTS[Math.min(AUTO_ROUTER_EFFORTS.length - 1, index + 1)]
 }
 
-export function classifyAutoRouterTask(signal: AutoRouterSignal): Pick<AutoRouterRoute, 'complexity' | 'risk' | 'reasons'> {
+export function classifyAutoRouterTask(
+  signal: AutoRouterSignal
+): Pick<AutoRouterRoute, 'complexity' | 'risk' | 'reasons'> {
   const text = signal.text.toLocaleLowerCase()
   let complexityScore = 0
   let riskScore = 0
   const reasons: string[] = []
 
-  if (signal.text.length > 500 || /architecture|architect|refactor|migration|system|架构|重构|迁移|系统/.test(text)) {
+  if (
+    signal.text.length > 500 ||
+    /architecture|architect|refactor|migration|system|架构|重构|迁移|系统/.test(text)
+  ) {
     complexityScore += 2
     reasons.push('design or cross-boundary work')
   }
@@ -51,7 +56,11 @@ export function classifyAutoRouterTask(signal: AutoRouterSignal): Pick<AutoRoute
     complexityScore += 1
     reasons.push('requires engineering execution')
   }
-  if (/payment|auth|permission|secret|production|delete|security|支付|认证|权限|密钥|生产|删除|安全/.test(text)) {
+  if (
+    /payment|auth|permission|secret|production|delete|security|支付|认证|权限|密钥|生产|删除|安全/.test(
+      text
+    )
+  ) {
     riskScore += 2
     reasons.push('high blast radius or failure cost')
   }
@@ -73,16 +82,22 @@ export function routeAutoRouterTask(signal: AutoRouterSignal): AutoRouterRoute {
   const high = complexity === 'high' || complexity === 'critical'
   const critical = complexity === 'critical'
   let workerEffort: AutoRouterEffort = complexity === 'low' ? 'low' : 'medium'
-  if ((signal.historicalFailures ?? 0) > 1) workerEffort = bumpEffort(workerEffort)
+  const historicalFailures = signal.historicalFailures ?? 0
+  if (historicalFailures > 0) {
+    for (let failure = 0; failure < historicalFailures; failure += 1) {
+      workerEffort = bumpEffort(workerEffort)
+    }
+  }
 
   return {
     ...classification,
     topology: complexity === 'low' ? 'single' : critical ? 'multi-lead' : 'planner-with-workers',
-    roles: complexity === 'low'
-      ? ['executor']
-      : critical
-        ? ['planner', 'explorer', 'executor', 'reviewer']
-        : ['planner', 'executor', 'reviewer'],
+    roles:
+      complexity === 'low'
+        ? ['executor']
+        : critical
+          ? ['planner', 'explorer', 'executor', 'reviewer']
+          : ['planner', 'executor', 'reviewer'],
     plannerEffort: high || risk === 'high' ? 'high' : 'medium',
     workerEffort,
     reviewerEffort: high || risk !== 'low' ? 'high' : 'medium',
@@ -96,9 +111,13 @@ export function validateAutoRouterTaskGraph(
   tasks: readonly { id: string; dependsOn: readonly string[] }[],
   maxWorkers: number
 ): void {
-  if (tasks.length === 0 || tasks.length > maxWorkers) throw new Error('invalid AutoRouter worker count')
+  if (tasks.length === 0 || tasks.length > maxWorkers) {
+    throw new Error('invalid AutoRouter worker count')
+  }
   const ids = new Set(tasks.map((task) => task.id))
-  if (ids.size !== tasks.length) throw new Error('duplicate AutoRouter task id')
+  if (ids.size !== tasks.length) {
+    throw new Error('duplicate AutoRouter task id')
+  }
   for (const task of tasks) {
     if (task.dependsOn.some((dependency) => !ids.has(dependency))) {
       throw new Error(`unknown AutoRouter dependency in ${task.id}`)
@@ -107,8 +126,12 @@ export function validateAutoRouterTaskGraph(
   const visiting = new Set<string>()
   const visited = new Set<string>()
   const visit = (id: string): void => {
-    if (visiting.has(id)) throw new Error('cyclic AutoRouter task graph')
-    if (visited.has(id)) return
+    if (visiting.has(id)) {
+      throw new Error('cyclic AutoRouter task graph')
+    }
+    if (visited.has(id)) {
+      return
+    }
     visiting.add(id)
     const task = tasks.find((candidate) => candidate.id === id)!
     task.dependsOn.forEach(visit)

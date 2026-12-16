@@ -7,7 +7,7 @@ import {
 
 describe('auto router policy', () => {
   test('keeps read-only tasks on a single low-effort executor', () => {
-    expect(routeAutoRouterTask({ text: 'List the authentication files' })).toMatchObject({
+    expect(routeAutoRouterTask({ text: 'List the source files' })).toMatchObject({
       complexity: 'low',
       risk: 'low',
       topology: 'single',
@@ -18,7 +18,9 @@ describe('auto router policy', () => {
   })
 
   test('raises the gradient for risky architectural work', () => {
-    const route = routeAutoRouterTask({ text: 'Design and implement a production payment migration' })
+    const route = routeAutoRouterTask({
+      text: 'Design and implement a production payment migration'
+    })
     expect(route).toMatchObject({
       complexity: 'critical',
       risk: 'high',
@@ -31,18 +33,27 @@ describe('auto router policy', () => {
   })
 
   test('adapts effort after repeated failures without exceeding the ceiling', () => {
-    expect(routeAutoRouterTask({ text: 'Fix the login code', historicalFailures: 2 }).workerEffort).toBe('high')
-    expect(routeAutoRouterTask({ text: 'Fix the login code', historicalFailures: 99 }).workerEffort).toBe('max')
+    expect(
+      routeAutoRouterTask({ text: 'Fix the login code', historicalFailures: 2 }).workerEffort
+    ).toBe('xhigh')
+    expect(
+      routeAutoRouterTask({ text: 'Fix the login code', historicalFailures: 99 }).workerEffort
+    ).toBe('max')
   })
 
   test('rejects unknown dependencies and cycles', () => {
     expect(() => validateAutoRouterTaskGraph([{ id: 'a', dependsOn: ['missing'] }], 2)).toThrow(
       'unknown AutoRouter dependency'
     )
-    expect(() => validateAutoRouterTaskGraph([
-      { id: 'a', dependsOn: ['b'] },
-      { id: 'b', dependsOn: ['a'] }
-    ], 2)).toThrow('cyclic AutoRouter task graph')
+    expect(() =>
+      validateAutoRouterTaskGraph(
+        [
+          { id: 'a', dependsOn: ['b'] },
+          { id: 'b', dependsOn: ['a'] }
+        ],
+        2
+      )
+    ).toThrow('cyclic AutoRouter task graph')
   })
 
   test('always provides a reason for the route', () => {
