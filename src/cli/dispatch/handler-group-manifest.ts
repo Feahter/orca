@@ -127,6 +127,7 @@ export const HANDLER_GROUPS: readonly HandlerGroup[] = [
     name: 'orchestration',
     keys: [
       'orchestration auto-plan',
+      'orchestration auto-run',
       'orchestration run-create',
       'orchestration run-use',
       'orchestration run-current',

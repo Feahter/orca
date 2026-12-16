@@ -20,6 +20,19 @@ export const ORCHESTRATION_COMMAND_SPECS: CommandSpec[] = [
     ]
   },
   {
+    path: ['orchestration', 'auto-run'],
+    summary: 'Plan or start a bounded adaptive orchestration route',
+    usage:
+      'orca orchestration auto-run --prompt <text> [--execute] [--run <run_id>] [--model <model>] [--json]',
+    allowedFlags: [...GLOBAL_FLAGS, 'prompt', 'execute', 'run', 'model'],
+    booleanFlags: ['execute'],
+    identityFlagRoles: {},
+    notes: [
+      'Without --execute this only prints the route. --execute starts at most the planned role count, in dependency order.',
+      'Workers receive an instruction not to create additional workers. A failed start stops the sequence.'
+    ]
+  },
+  {
     path: ['orchestration', 'run-create'],
     summary: 'Create and bind a lightweight orchestration Run',
     usage:
