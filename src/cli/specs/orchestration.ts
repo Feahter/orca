@@ -9,6 +9,17 @@ const REPLY_FLAGS = ['id', 'body', 'body-file', 'run', 'from', 'on', 'retry-requ
 
 export const ORCHESTRATION_COMMAND_SPECS: CommandSpec[] = [
   {
+    path: ['orchestration', 'auto-plan'],
+    summary: 'Plan an adaptive orchestration route without starting workers',
+    usage: 'orca orchestration auto-plan --prompt <text> [--full] [--json]',
+    allowedFlags: [...GLOBAL_FLAGS, 'prompt', 'full'],
+    booleanFlags: ['full'],
+    notes: [
+      'Auto-plan is inspect-only: it selects a bounded topology, roles, and effort levels but does not start an agent or worker.',
+      'Use the existing task-create and worker-start commands after reviewing the route; manual orchestration remains unchanged.'
+    ]
+  },
+  {
     path: ['orchestration', 'run-create'],
     summary: 'Create and bind a lightweight orchestration Run',
     usage:
