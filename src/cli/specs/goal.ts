@@ -1,0 +1,29 @@
+import { CLI_GLOBAL_FLAGS as GLOBAL_FLAGS } from '../../shared/cli/cli-argument-boundary'
+import type { CommandSpec } from '../discovery/command-spec'
+
+export const GOAL_COMMAND_SPECS: CommandSpec[] = [
+  {
+    path: ['goal', 'create'],
+    summary: 'Create a resumable, staged goal',
+    usage:
+      'orca goal create --title <text> --objective <text> --phase <title[::done-means]> [--phase ...] [--json]',
+    allowedFlags: [...GLOBAL_FLAGS, 'title', 'objective', 'phase'],
+    repeatableFlags: ['phase'],
+    notes: [
+      'Goals persist under .orca/goals in the current workspace.',
+      'A goal advances one phase at a time; it never starts background workers by itself.'
+    ]
+  },
+  {
+    path: ['goal', 'show'],
+    summary: 'Show a goal and its current phase',
+    usage: 'orca goal show --id <goal_id> [--json]',
+    allowedFlags: [...GLOBAL_FLAGS, 'id']
+  },
+  {
+    path: ['goal', 'advance'],
+    summary: 'Complete the current phase and move to the next one',
+    usage: 'orca goal advance --id <goal_id> [--result <text>] [--json]',
+    allowedFlags: [...GLOBAL_FLAGS, 'id', 'result']
+  }
+]

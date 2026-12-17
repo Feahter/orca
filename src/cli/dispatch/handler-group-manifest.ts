@@ -27,6 +27,11 @@ export const HANDLER_GROUPS: readonly HandlerGroup[] = [
     keys: ['claude-teams', 'open', 'serve', 'status'],
     load: async () => (await import('../runtime/commands/cli-lifecycle-handlers.js')).CORE_HANDLERS
   },
+  {
+    name: 'goal',
+    keys: ['goal create', 'goal show', 'goal advance'],
+    load: async () => (await import('../goal.js')).GOAL_HANDLERS
+  },
   ...SERVE_PAIRING_HANDLER_GROUPS,
   {
     name: 'serve-reset-identity',
