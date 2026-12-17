@@ -21,6 +21,13 @@ export const GOAL_COMMAND_SPECS: CommandSpec[] = [
     allowedFlags: [...GLOBAL_FLAGS, 'id']
   },
   {
+    path: ['goal', 'outcome'],
+    summary: 'Record a validated AutoRouter outcome for bounded learning',
+    usage:
+      'orca goal outcome --task-class <class> --route <route> --outcome success|failure [--json]',
+    allowedFlags: [...GLOBAL_FLAGS, 'task-class', 'route', 'outcome']
+  },
+  {
     path: ['goal', 'advance'],
     summary: 'Complete the current phase and move to the next one',
     usage: 'orca goal advance --id <goal_id> [--result <text>] [--json]',

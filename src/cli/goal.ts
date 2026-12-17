@@ -8,6 +8,7 @@ import {
   getOptionalStringFlag
 } from './arguments/flags'
 import { printResult } from './output/command-result-output'
+import { recordAutoRouterOutcome } from '../shared/orchestration/auto-router-learning'
 import { RuntimeClientError } from './runtime/connection/types'
 
 export type GoalPhase = {
@@ -34,6 +35,7 @@ const goalPath = (cwd: string, id: string): string => join(cwd, '.orca', 'goals'
 
 async function loadGoal(cwd: string, id: string): Promise<GoalRecord> {
   try {
+    // oxlint-disable-next-line typescript/consistent-type-assertions -- SAFETY: the persisted goal schema is versioned and all writes use GoalRecord.
     return JSON.parse(await readFile(goalPath(cwd, id), 'utf8')) as GoalRecord
   } catch {
     throw new RuntimeClientError(
@@ -94,6 +96,23 @@ export const GOAL_HANDLERS: Record<string, CommandHandler> = {
       json,
       (value) =>
         `${value.id} [${value.status}] ${value.title}\n${value.phases.map((phase) => `${phase.status === 'in_progress' ? '→' : phase.status === 'completed' ? '✓' : '·'} ${phase.id}: ${phase.title}`).join('\n')}`
+    )
+  },
+  'goal outcome': async ({ flags, cwd, json }) => {
+    const outcome = getRequiredStringFlag(flags, 'outcome')
+    if (outcome !== 'success' && outcome !== 'failure') {
+      throw new RuntimeClientError('invalid_argument', '--outcome must be success or failure.')
+    }
+    const state = await recordAutoRouterOutcome(cwd, {
+      taskClass: getRequiredStringFlag(flags, 'task-class'),
+      route: getRequiredStringFlag(flags, 'route'),
+      outcome
+    })
+    printResult(
+      { id: 'goal-outcome', ok: true, result: state, _meta: { runtimeId: 'local' } },
+      json,
+      (value) =>
+        `Recorded ${value.records.at(-1)?.outcome} outcome for ${value.records.at(-1)?.route}`
     )
   },
   'goal advance': async ({ flags, cwd, json }) => {

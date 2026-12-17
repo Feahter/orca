@@ -9,6 +9,7 @@ const context = (cwd: string, flags: Map<string, string | boolean>) => ({
   cwd,
   flags,
   json: true,
+  // oxlint-disable-next-line typescript/consistent-type-assertions -- SAFETY: goal handlers do not use the runtime client.
   client: {} as never
 })
 
@@ -37,6 +38,7 @@ describe('goal CLI', () => {
       )
     )
     const files = await readdir(join(cwd, '.orca', 'goals'))
+    // oxlint-disable-next-line typescript/consistent-type-assertions -- SAFETY: this file was written by the goal handler and is validated by the assertions below.
     const goal = JSON.parse(
       await readFile(join(cwd, '.orca', 'goals', files[0]!), 'utf8')
     ) as GoalRecord
@@ -68,10 +70,12 @@ describe('goal CLI', () => {
         ])
       )
     )
+    // oxlint-disable-next-line typescript/consistent-type-assertions -- SAFETY: this file was written by the goal handler and is validated by the assertions below.
     const goal = JSON.parse(
       await readFile(join(cwd, '.orca', 'goals', files[0]!), 'utf8')
     ) as GoalRecord
     expect(goal.phases[0]).toMatchObject({ status: 'completed', result: 'verified' })
+
     expect(goal.currentPhase).toBe('phase-2')
     output.mockRestore()
   })

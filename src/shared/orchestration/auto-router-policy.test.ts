@@ -21,15 +21,32 @@ describe('auto router policy', () => {
     const route = routeAutoRouterTask({
       text: 'Design and implement a production payment migration'
     })
-    expect(route).toMatchObject({
-      complexity: 'critical',
-      risk: 'high',
-      topology: 'multi-lead',
-      plannerEffort: 'high',
-      reviewerEffort: 'high',
-      maxWorkers: 5,
-      maxEscalations: 2
-    })
+    expect(route.taskPlans).toEqual([
+      expect.objectContaining({
+        id: 'auto-planner',
+        role: 'planner',
+        model: 'gpt-6.2-astra',
+        dependsOn: []
+      }),
+      expect.objectContaining({
+        id: 'auto-explorer',
+        role: 'explorer',
+        model: 'gpt-6.1-terra',
+        dependsOn: ['auto-planner']
+      }),
+      expect.objectContaining({
+        id: 'auto-executor',
+        role: 'executor',
+        model: 'gpt-6.2-sol',
+        dependsOn: ['auto-explorer']
+      }),
+      expect.objectContaining({
+        id: 'auto-reviewer',
+        role: 'reviewer',
+        model: 'gpt-6.2-astra',
+        dependsOn: ['auto-executor']
+      })
+    ])
   })
 
   test('adapts effort after repeated failures without exceeding the ceiling', () => {

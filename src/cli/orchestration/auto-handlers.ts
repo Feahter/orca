@@ -7,7 +7,8 @@ import { resolveCoordinatorTerminalHandle } from './identity/terminal-identity'
 import type { WorkerStartAgentReceipt } from './workers/worker-start-agent-view'
 import {
   routeAutoRouterTask,
-  validateAutoRouterTaskGraph
+  validateAutoRouterTaskGraph,
+  type AutoRouterTaskPlan
 } from '../../shared/orchestration/auto-router-policy'
 
 export type AutoPlanResult = {
@@ -19,10 +20,12 @@ export type AutoRunResult = {
   route: ReturnType<typeof routeAutoRouterTask>
   execution: 'planned' | 'started'
   started: { role: string; taskId: string; dispatchId?: string; state?: string }[]
+  stoppedReason?: string
+  complete: boolean
 }
 
-const roleSpec = (prompt: string, role: string): string =>
-  `AutoRouter role: ${role}\n\nObjective:\n${prompt}\n\nReport completion or blockers to the coordinator. Do not create additional workers.`
+const roleSpec = (prompt: string, task: AutoRouterTaskPlan): string =>
+  `AutoRouter role: ${task.role}\n\nObjective:\n${prompt}\n\nRole objective:\n${task.objective}\n\n${task.handoff ? `Required handoff from ${task.handoff.fromTaskId}: include ${task.handoff.fields.join(', ')}.` : 'This is the first stage and creates the initial plan.'}\n\nReport completion or blockers to the coordinator. Do not create additional workers.`
 
 export const ORCHESTRATION_AUTO_HANDLER: Record<string, CommandHandler> = {
   'orchestration auto-plan': async ({ flags, json }) => {
@@ -40,39 +43,42 @@ export const ORCHESTRATION_AUTO_HANDLER: Record<string, CommandHandler> = {
   'orchestration auto-run': async ({ flags, client, cwd, json }) => {
     const prompt = getRequiredStringFlag(flags, 'prompt')
     const route = routeAutoRouterTask({ text: prompt })
-    const graph = route.roles.map((role, index) => ({
-      id: role,
-      dependsOn: route.roles.slice(0, index)
+    const graph = route.taskPlans.map((task) => ({
+      id: task.id,
+      dependsOn: task.dependsOn
     }))
+
     validateAutoRouterTaskGraph(graph, route.maxWorkers)
     const started: AutoRunResult['started'] = []
+    let stoppedReason: string | undefined
     if (flags.has('execute')) {
       const from = await resolveCoordinatorTerminalHandle(flags, cwd, client)
       if (!from) {
         throw new Error('AutoRouter execution requires a coordinator terminal handle')
       }
-      for (const role of route.roles) {
-        const result = await startAutoWorker(client, flags, {
-          prompt,
-          role,
-          deps: started.at(-1)?.taskId,
-          run: getOptionalStringFlag(flags, 'run'),
-          from,
-          model: getOptionalStringFlag(flags, 'model'),
-          effort:
-            role === 'planner'
-              ? route.plannerEffort
-              : role === 'reviewer'
-                ? route.reviewerEffort
-                : route.workerEffort
-        })
-        started.push({
-          role,
-          taskId: result.result.taskId,
-          dispatchId: result.result.dispatchId,
-          state: result.result.state
-        })
-        if (result.result.state !== 'ready') {
+      for (const task of route.taskPlans) {
+        try {
+          const result = await startAutoWorker(client, flags, {
+            prompt,
+            task,
+            deps: started.at(-1)?.taskId,
+            run: getOptionalStringFlag(flags, 'run'),
+            from,
+            model: getOptionalStringFlag(flags, 'model') ?? task.model,
+            effort: task.effort
+          })
+          started.push({
+            role: task.role,
+            taskId: result.result.taskId,
+            dispatchId: result.result.dispatchId,
+            state: result.result.state
+          })
+          if (result.result.state !== 'ready') {
+            stoppedReason = `${task.id} returned ${result.result.state}`
+            break
+          }
+        } catch (error) {
+          stoppedReason = error instanceof Error ? error.message : String(error)
           break
         }
       }
@@ -80,7 +86,9 @@ export const ORCHESTRATION_AUTO_HANDLER: Record<string, CommandHandler> = {
     const result: AutoRunResult = {
       route,
       execution: flags.has('execute') ? 'started' : 'planned',
-      started
+      started,
+      complete: !flags.has('execute') || started.length === route.taskPlans.length,
+      ...(stoppedReason ? { stoppedReason } : {})
     }
     printResult(
       { id: 'auto-run', ok: true, result, _meta: { runtimeId: 'local' } },
@@ -96,7 +104,7 @@ async function startAutoWorker(
   flags: Map<string, string | boolean>,
   input: {
     prompt: string
-    role: string
+    task: AutoRouterTaskPlan
     deps?: string
     run?: string
     from: string
@@ -109,8 +117,8 @@ async function startAutoWorker(
     flags,
     'orchestration.workerStart',
     {
-      spec: roleSpec(input.prompt, input.role),
-      taskTitle: `AutoRouter ${input.role}`,
+      spec: roleSpec(input.prompt, input.task),
+      taskTitle: `AutoRouter ${input.task.role}`,
       ...(input.deps ? { deps: JSON.stringify([input.deps]) } : {}),
       ...(input.run ? { run: input.run } : {}),
       from: input.from,

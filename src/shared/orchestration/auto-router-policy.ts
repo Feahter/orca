@@ -9,11 +9,42 @@ export type AutoRouterEffort = (typeof AUTO_ROUTER_EFFORTS)[number]
 
 export type AutoRouterRole = 'planner' | 'explorer' | 'executor' | 'reviewer' | 'resolver'
 
+export const AUTO_ROUTER_MODELS = {
+  planner: 'gpt-6.2-astra',
+  explorer: 'gpt-6.1-terra',
+  executor: 'gpt-6.2-sol',
+  reviewer: 'gpt-6.2-astra',
+  resolver: 'gpt-6.2-astra'
+} as const satisfies Record<AutoRouterRole, string>
+export type AutoRouterModel = (typeof AUTO_ROUTER_MODELS)[AutoRouterRole]
+
+export type AutoRouterAssignment = {
+  role: AutoRouterRole
+  model: AutoRouterModel
+  effort: AutoRouterEffort
+}
+
+export type AutoRouterHandoff = {
+  fromTaskId: string
+  toTaskId: string
+  required: boolean
+  fields: ['summary', 'artifacts', 'constraints', 'blockers', 'decision']
+}
+
+export type AutoRouterTaskPlan = AutoRouterAssignment & {
+  id: string
+  dependsOn: string[]
+  objective: string
+  handoff?: AutoRouterHandoff
+}
+
 export type AutoRouterRoute = {
   complexity: AutoRouterComplexity
   risk: AutoRouterRisk
   topology: 'single' | 'planner-with-workers' | 'multi-lead'
   roles: AutoRouterRole[]
+  mainSessionModel: AutoRouterModel
+  taskPlans: AutoRouterTaskPlan[]
   plannerEffort: AutoRouterEffort
   workerEffort: AutoRouterEffort
   reviewerEffort: AutoRouterEffort
@@ -89,15 +120,54 @@ export function routeAutoRouterTask(signal: AutoRouterSignal): AutoRouterRoute {
     }
   }
 
+  const roles: AutoRouterRole[] =
+    complexity === 'low'
+      ? ['executor']
+      : critical
+        ? ['planner', 'explorer', 'executor', 'reviewer']
+        : ['planner', 'executor', 'reviewer']
+  const effortFor = (role: AutoRouterRole): AutoRouterEffort =>
+    role === 'planner'
+      ? high || risk === 'high'
+        ? 'high'
+        : 'medium'
+      : role === 'reviewer'
+        ? high || risk !== 'low'
+          ? 'high'
+          : 'medium'
+        : workerEffort
+
   return {
     ...classification,
     topology: complexity === 'low' ? 'single' : critical ? 'multi-lead' : 'planner-with-workers',
-    roles:
-      complexity === 'low'
-        ? ['executor']
-        : critical
-          ? ['planner', 'explorer', 'executor', 'reviewer']
-          : ['planner', 'executor', 'reviewer'],
+    roles,
+    mainSessionModel: 'gpt-6.2-sol',
+    taskPlans: roles.map((role, index) => ({
+      id: `auto-${role}`,
+      role,
+      model: AUTO_ROUTER_MODELS[role],
+      effort: effortFor(role),
+      dependsOn: index === 0 ? [] : [`auto-${roles[index - 1]}`],
+      objective:
+        role === 'planner'
+          ? 'Produce an implementation plan, risks, and acceptance criteria.'
+          : role === 'explorer'
+            ? 'Explore alternatives and identify constraints without changing files.'
+            : role === 'executor'
+              ? 'Implement the approved plan within the existing workspace boundaries.'
+              : role === 'reviewer'
+                ? 'Review the implementation and verify tests, regressions, and acceptance criteria.'
+                : 'Resolve a blocked decision using the available evidence.',
+      handoff:
+        index === 0
+          ? undefined
+          : {
+              fromTaskId: `auto-${roles[index - 1]}`,
+              toTaskId: `auto-${role}`,
+              required: true,
+              fields: ['summary', 'artifacts', 'constraints', 'blockers', 'decision']
+            }
+    })),
     plannerEffort: high || risk === 'high' ? 'high' : 'medium',
     workerEffort,
     reviewerEffort: high || risk !== 'low' ? 'high' : 'medium',

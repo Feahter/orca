@@ -29,7 +29,7 @@ export const HANDLER_GROUPS: readonly HandlerGroup[] = [
   },
   {
     name: 'goal',
-    keys: ['goal create', 'goal show', 'goal advance'],
+    keys: ['goal create', 'goal show', 'goal advance', 'goal outcome'],
     load: async () => (await import('../goal.js')).GOAL_HANDLERS
   },
   ...SERVE_PAIRING_HANDLER_GROUPS,
