@@ -1,4 +1,5 @@
 import type { CommandHandler } from '../dispatch/dispatch'
+import { ORCHESTRATION_AUTO_HANDLER } from './auto-handlers'
 import { ORCHESTRATION_CHECK_HANDLER } from './messages/message-check-handler'
 import {
   ORCHESTRATION_DISPATCH_HANDLER,
@@ -17,6 +18,7 @@ import { ORCHESTRATION_WORKER_OBSERVATION_HANDLERS } from './workers/worker-obse
 import { ORCHESTRATION_WORKER_TERMINAL_HANDLERS } from './workers/worker-terminal-handlers'
 
 export const ORCHESTRATION_HANDLERS: Record<string, CommandHandler> = {
+  ...ORCHESTRATION_AUTO_HANDLER,
   ...ORCHESTRATION_RUN_HANDLERS,
   ...ORCHESTRATION_SEND_HANDLER,
   ...ORCHESTRATION_CHECK_HANDLER,

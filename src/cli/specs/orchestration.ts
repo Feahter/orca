@@ -9,6 +9,31 @@ const REPLY_FLAGS = ['id', 'body', 'body-file', 'run', 'from', 'on', 'retry-requ
 
 export const ORCHESTRATION_COMMAND_SPECS: CommandSpec[] = [
   {
+    path: ['orchestration', 'auto-plan'],
+    summary: 'Plan an adaptive orchestration route without starting workers',
+    usage: 'orca orchestration auto-plan --prompt <text> [--full] [--json]',
+    allowedFlags: [...GLOBAL_FLAGS, 'prompt', 'full'],
+    booleanFlags: ['full'],
+    notes: [
+      'Auto-plan is inspect-only: it selects a bounded topology, roles, and effort levels but does not start an agent or worker.',
+      'Use the existing task-create and worker-start commands after reviewing the route; manual orchestration remains unchanged.'
+    ]
+  },
+  {
+    path: ['orchestration', 'auto-run'],
+    summary: 'Plan or start a bounded adaptive orchestration route',
+    usage:
+      'orca orchestration auto-run --prompt <text> [--execute] [--coordinator] [--run <run_id>] [--model <model>] [--json]',
+    allowedFlags: [...GLOBAL_FLAGS, 'prompt', 'execute', 'coordinator', 'run', 'model'],
+    booleanFlags: ['execute', 'coordinator'],
+    identityFlagRoles: {},
+    notes: [
+      'Without --execute this only prints the route. --execute starts at most the planned role count, in dependency order.',
+      'Workers receive an instruction not to create additional workers. A failed start stops the sequence.',
+      'With --coordinator, the route is submitted to the bounded coordinator runtime and returns its coordinator Run ID.'
+    ]
+  },
+  {
     path: ['orchestration', 'run-create'],
     summary: 'Create and bind a lightweight orchestration Run',
     usage:

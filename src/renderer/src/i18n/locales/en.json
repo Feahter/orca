@@ -23510,7 +23510,18 @@
         "mentionChecking": "Checking the bot's chat…",
         "clearingHold": "Clearing this chat…",
         "sendingPreviousMessage": "Sending your previous message…",
-        "sendTemporarilyBlocked": "Can't send right now — wait for the current action to finish"
+        "sendTemporarilyBlocked": "Can't send right now — wait for the current action to finish",
+        "autoRouterPreview": "Preview automatic orchestration route",
+        "auto": "Auto",
+        "autoRoutePreview": "Auto route preview",
+        "topology": "Topology",
+        "complexity": "Complexity",
+        "risk": "Risk",
+        "workerEffort": "Worker effort",
+        "maxWorkers": "Max workers",
+        "maxParallel": "Max parallel",
+        "roles": "Roles",
+        "autoRouteReviewHint": "Review the route before using the bounded Auto execution command."
       },
       "tool": {
         "exitCode": "exit {{value0}}",
