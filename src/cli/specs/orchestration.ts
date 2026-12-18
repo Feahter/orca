@@ -23,13 +23,14 @@ export const ORCHESTRATION_COMMAND_SPECS: CommandSpec[] = [
     path: ['orchestration', 'auto-run'],
     summary: 'Plan or start a bounded adaptive orchestration route',
     usage:
-      'orca orchestration auto-run --prompt <text> [--execute] [--run <run_id>] [--model <model>] [--json]',
-    allowedFlags: [...GLOBAL_FLAGS, 'prompt', 'execute', 'run', 'model'],
-    booleanFlags: ['execute'],
+      'orca orchestration auto-run --prompt <text> [--execute] [--coordinator] [--run <run_id>] [--model <model>] [--json]',
+    allowedFlags: [...GLOBAL_FLAGS, 'prompt', 'execute', 'coordinator', 'run', 'model'],
+    booleanFlags: ['execute', 'coordinator'],
     identityFlagRoles: {},
     notes: [
       'Without --execute this only prints the route. --execute starts at most the planned role count, in dependency order.',
-      'Workers receive an instruction not to create additional workers. A failed start stops the sequence.'
+      'Workers receive an instruction not to create additional workers. A failed start stops the sequence.',
+      'With --coordinator, the route is submitted to the bounded coordinator runtime and returns its coordinator Run ID.'
     ]
   },
   {

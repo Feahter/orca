@@ -18,9 +18,10 @@ export type AutoPlanResult = {
 
 export type AutoRunResult = {
   route: ReturnType<typeof routeAutoRouterTask>
-  execution: 'planned' | 'started'
+  execution: 'planned' | 'started' | 'coordinating'
   started: { role: string; taskId: string; dispatchId?: string; state?: string }[]
   runId?: string
+  coordinatorRunId?: string
   stoppedReason?: string
   complete: boolean
 }
@@ -64,9 +65,27 @@ export const ORCHESTRATION_AUTO_HANDLER: Record<string, CommandHandler> = {
       )
       runId = run.result.run.id
     }
+    let coordinatorRunId: string | undefined
+    if (flags.has('execute') && flags.has('coordinator')) {
+      const from = await resolveCoordinatorTerminalHandle(flags, cwd, client)
+      if (!from) {
+        throw new Error('Coordinator execution requires a coordinator terminal handle')
+      }
+      const coordinator = await callOrchestrationMutation<{ runId: string }>(
+        client,
+        flags,
+        'orchestration.run',
+        {
+          from,
+          maxConcurrent: route.maxParallelWorkers,
+          spec: JSON.stringify({ objective: prompt, tasks: route.taskPlans })
+        }
+      )
+      coordinatorRunId = coordinator.result.runId
+    }
     const started: AutoRunResult['started'] = []
     let stoppedReason: string | undefined
-    if (flags.has('execute')) {
+    if (flags.has('execute') && !flags.has('coordinator')) {
       const from = await resolveCoordinatorTerminalHandle(flags, cwd, client)
       if (!from) {
         throw new Error('AutoRouter execution requires a coordinator terminal handle')
@@ -100,10 +119,17 @@ export const ORCHESTRATION_AUTO_HANDLER: Record<string, CommandHandler> = {
     }
     const result: AutoRunResult = {
       route,
-      execution: flags.has('execute') ? 'started' : 'planned',
+      execution: flags.has('coordinator')
+        ? 'coordinating'
+        : flags.has('execute')
+          ? 'started'
+          : 'planned',
       runId,
+      coordinatorRunId,
       started,
-      complete: !flags.has('execute') || started.length === route.taskPlans.length,
+      complete:
+        !flags.has('execute') ||
+        (flags.has('coordinator') ? false : started.length === route.taskPlans.length),
       ...(stoppedReason ? { stoppedReason } : {})
     }
     printResult(
