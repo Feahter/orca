@@ -20,6 +20,7 @@ export type AutoRunResult = {
   route: ReturnType<typeof routeAutoRouterTask>
   execution: 'planned' | 'started'
   started: { role: string; taskId: string; dispatchId?: string; state?: string }[]
+  runId?: string
   stoppedReason?: string
   complete: boolean
 }
@@ -49,6 +50,20 @@ export const ORCHESTRATION_AUTO_HANDLER: Record<string, CommandHandler> = {
     }))
 
     validateAutoRouterTaskGraph(graph, route.maxWorkers)
+    let runId = getOptionalStringFlag(flags, 'run')
+    if (flags.has('execute') && !runId) {
+      const from = await resolveCoordinatorTerminalHandle(flags, cwd, client)
+      if (!from) {
+        throw new Error('AutoRouter execution requires a coordinator terminal handle')
+      }
+      const run = await callOrchestrationMutation<{ run: { id: string } }>(
+        client,
+        flags,
+        'orchestration.runCreate',
+        { objective: prompt, from }
+      )
+      runId = run.result.run.id
+    }
     const started: AutoRunResult['started'] = []
     let stoppedReason: string | undefined
     if (flags.has('execute')) {
@@ -62,7 +77,7 @@ export const ORCHESTRATION_AUTO_HANDLER: Record<string, CommandHandler> = {
             prompt,
             task,
             deps: started.at(-1)?.taskId,
-            run: getOptionalStringFlag(flags, 'run'),
+            run: runId,
             from,
             model: getOptionalStringFlag(flags, 'model') ?? task.model,
             effort: task.effort
@@ -86,6 +101,7 @@ export const ORCHESTRATION_AUTO_HANDLER: Record<string, CommandHandler> = {
     const result: AutoRunResult = {
       route,
       execution: flags.has('execute') ? 'started' : 'planned',
+      runId,
       started,
       complete: !flags.has('execute') || started.length === route.taskPlans.length,
       ...(stoppedReason ? { stoppedReason } : {})

@@ -7,11 +7,12 @@ export const GOAL_COMMAND_SPECS: CommandSpec[] = [
     summary: 'Create a resumable, staged goal',
     usage:
       'orca goal create --title <text> --objective <text> --phase <title[::done-means]> [--phase ...] [--json]',
-    allowedFlags: [...GLOBAL_FLAGS, 'title', 'objective', 'phase'],
+    allowedFlags: [...GLOBAL_FLAGS, 'title', 'objective', 'phase', 'from'],
     repeatableFlags: ['phase'],
     notes: [
       'Goals persist under .orca/goals in the current workspace.',
-      'A goal advances one phase at a time; it never starts background workers by itself.'
+      'A goal advances one phase at a time; it never starts background workers by itself.',
+      'Goal creation binds a real orchestration Run when invoked with a connected runtime.'
     ]
   },
   {

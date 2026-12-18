@@ -10,6 +10,7 @@ import {
 import { printResult } from './output/command-result-output'
 import { recordAutoRouterOutcome } from '../shared/orchestration/auto-router-learning'
 import { RuntimeClientError } from './runtime/connection/types'
+import { resolveCoordinatorTerminalHandle } from './orchestration/identity/terminal-identity'
 
 export type GoalPhase = {
   id: string
@@ -28,6 +29,7 @@ export type GoalRecord = {
   updatedAt: string
   status: 'active' | 'completed'
   currentPhase: string | null
+  runId?: string
   phases: GoalPhase[]
 }
 
@@ -69,7 +71,7 @@ function phases(flags: Map<string, string | boolean>): GoalPhase[] {
 }
 
 export const GOAL_HANDLERS: Record<string, CommandHandler> = {
-  'goal create': async ({ flags, cwd, json }) => {
+  'goal create': async ({ flags, cwd, json, client }) => {
     const timestamp = now()
     const goal: GoalRecord = {
       schemaVersion: 1,
@@ -81,6 +83,14 @@ export const GOAL_HANDLERS: Record<string, CommandHandler> = {
       status: 'active',
       currentPhase: 'phase-1',
       phases: phases(flags)
+    }
+    if (typeof client.call === 'function') {
+      const from = await resolveCoordinatorTerminalHandle(flags, cwd, client)
+      const run = await client.call<{ run: { id: string } }>('orchestration.runCreate', {
+        objective: goal.objective,
+        from
+      })
+      goal.runId = run.result.run.id
     }
     await saveGoal(cwd, goal)
     printResult(
