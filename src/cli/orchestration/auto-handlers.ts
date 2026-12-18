@@ -10,6 +10,7 @@ import {
   validateAutoRouterTaskGraph,
   type AutoRouterTaskPlan
 } from '../../shared/orchestration/auto-router-policy'
+import { readAutoRouterLearning } from '../../shared/orchestration/auto-router-learning'
 
 export type AutoPlanResult = {
   route: ReturnType<typeof routeAutoRouterTask>
@@ -30,9 +31,13 @@ const roleSpec = (prompt: string, task: AutoRouterTaskPlan): string =>
   `AutoRouter role: ${task.role}\n\nObjective:\n${prompt}\n\nRole objective:\n${task.objective}\n\n${task.handoff ? `Required handoff from ${task.handoff.fromTaskId}: include ${task.handoff.fields.join(', ')}.` : 'This is the first stage and creates the initial plan.'}\n\nReport completion or blockers to the coordinator. Do not create additional workers.`
 
 export const ORCHESTRATION_AUTO_HANDLER: Record<string, CommandHandler> = {
-  'orchestration auto-plan': async ({ flags, json }) => {
+  'orchestration auto-plan': async ({ flags, cwd, json }) => {
     const prompt = getRequiredStringFlag(flags, 'prompt')
-    const route = routeAutoRouterTask({ text: prompt })
+    const learning = await readAutoRouterLearning(cwd)
+    const historicalFailures = learning.records.filter(
+      (record) => record.outcome === 'failure'
+    ).length
+    const route = routeAutoRouterTask({ text: prompt, historicalFailures })
     const result: AutoPlanResult = { route, execution: 'plan-only' }
     printResult(
       { id: 'auto-plan', ok: true, result, _meta: { runtimeId: 'local' } },
@@ -44,7 +49,11 @@ export const ORCHESTRATION_AUTO_HANDLER: Record<string, CommandHandler> = {
 
   'orchestration auto-run': async ({ flags, client, cwd, json }) => {
     const prompt = getRequiredStringFlag(flags, 'prompt')
-    const route = routeAutoRouterTask({ text: prompt })
+    const learning = await readAutoRouterLearning(cwd)
+    const historicalFailures = learning.records.filter(
+      (record) => record.outcome === 'failure'
+    ).length
+    const route = routeAutoRouterTask({ text: prompt, historicalFailures })
     const graph = route.taskPlans.map((task) => ({
       id: task.id,
       dependsOn: task.dependsOn
